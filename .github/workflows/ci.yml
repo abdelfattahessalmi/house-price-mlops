@@ -85,10 +85,10 @@ jobs:
       - name: Configure a DVC remote for this run
         run: |
           mkdir -p /tmp/dvc-remote
-          dvc remote add -d ci_remote /tmp/dvc-remote
+          dvc remote add -d -f ci_remote /tmp/dvc-remote
 
       - name: Pull data
-        run: dvc pull
+        run: dvc pull --allow-missing
 
       # train.py expects a real MLflow server to log to. The runner has
       # none by default, so we start one ourselves, in the background,
