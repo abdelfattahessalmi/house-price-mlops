@@ -24,7 +24,12 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
+import mlflow
+import mlflow.sklearn
 
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("house-price-prediction")
 # -------- Logging --------
 logging.basicConfig(
     level=logging.INFO,
@@ -158,25 +163,24 @@ def main():
     )
 
     # --------- Train ---------
-    model = get_model(params)
-    logger.info("Training model...")
+n_estimators = 200
+max_depth = 10
+
+with mlflow.start_run(run_name="random_forest_run_v2"):
+    mlflow.log_param("model_type", "random_forest")
+    mlflow.log_param("n_estimators", n_estimators)
+    mlflow.log_param("max_depth", max_depth)
+
+    # your model must use n_estimators and max_depth
     model.fit(X_train, y_train)
-    logger.info("Training complete.")
+    predictions = model.predict(X_test)
 
-    # --------- Evaluate ----------
-    metrics = evaluate_model(model, X_test, y_test)
+    # your code that computes mae, rmse, r2
+    mlflow.log_metric("mae", mae)
+    mlflow.log_metric("rmse", rmse)
+    mlflow.log_metric("r2", r2)
 
-    # --------- Log to MLflow ---------
-
-    # --------- Save model artifact locally ----------
-    # We save a local copy in addition to the MLflow artifact store.
-    # DVC will version this file. The inference API loads from this path.
-    joblib.dump(model, model_artifact_path)
-    logger.info(f"Saved model artifact → {model_artifact_path}")
-    # Save metrics for DVC tracking
-    save_metrics(metrics)
-    logger.info("Training pipeline complete.")
-
+    mlflow.sklearn.log_model(model, name="model")
 
 if __name__ == "__main__":
     main()
